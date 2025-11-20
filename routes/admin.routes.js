@@ -4,12 +4,17 @@ const router = express.Router();
 const auth = require("../middleware/auth.middleware");
 const role = require("../middleware/role.middleware");
 
-// Admin dashboard route
+
+// Admin Dashboard Page
 router.get("/dashboard", auth, role("admin"), (req, res) => {
-  res.json({
-    message: "Welcome Admin!",
-    user: req.user
-  });
+  res.render("admin-dashboard", { user: req.user });
 });
 
 module.exports = router;
+
+
+
+
+
+
+

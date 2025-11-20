@@ -19,28 +19,44 @@ const COOKIE_OPTIONS = {
 const register = async (req, res) => {
   try {
     const { name, email, password, role } = req.body;
-    if (!email || !password || !name) {
-      return res.status(400).json({ error: 'Name, email and password required' });
+
+    if (!name || !email || !password) {
+      return res.render("register", { error: "All fields required" });
     }
 
     const existing = await User.findOne({ email });
-    if (existing) return res.status(400).json({ error: 'Email already registered' });
+    if (existing) {
+      return res.render("register", { error: "Email already exists" });
+    }
 
     const hashed = await bcrypt.hash(password, 10);
+
     const user = await User.create({
       name,
       email,
       password: hashed,
-      role: role || 'user'
+      role: role || "user"
     });
 
-    const userSafe = { id: user._id, name: user.name, email: user.email, role: user.role };
-    return res.status(201).json({ message: 'User registered', user: userSafe });
+    // Create JWT token
+    const payload = { id: user._id, email: user.email, role: user.role };
+    const token = jwt.sign(payload, JWT_SECRET, { expiresIn: JWT_EXPIRES_IN });
+
+    // Set cookie
+    res.cookie(COOKIE_NAME, token, COOKIE_OPTIONS);
+
+    // Auto redirect based on role
+    if (user.role === "admin") {
+      return res.redirect("/admin/dashboard");
+    }
+
+    return res.redirect("/dashboard/user");
   } catch (err) {
-    console.error('Register error:', err);
-    return res.status(500).json({ error: 'Server error' });
+    console.error("Register error:", err);
+    return res.render("register", { error: "Server error" });
   }
 };
+
 // Login
 const login = async (req, res) => {
   try {
@@ -60,7 +76,12 @@ const login = async (req, res) => {
     res.cookie(COOKIE_NAME, token, COOKIE_OPTIONS);
 
     const userSafe = { id: user._id, name: user.name, email: user.email, role: user.role };
-    return res.json({ message: 'Login successful', user: userSafe });
+    // Redirect based on role
+    if (user.role === "admin") {
+    return res.redirect("/admin/dashboard");
+}
+
+return res.redirect("/dashboard/user");
   } catch (err) {
     console.error('Login error:', err);
     return res.status(500).json({ error: 'Server error' });

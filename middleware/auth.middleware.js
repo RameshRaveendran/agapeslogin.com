@@ -7,7 +7,8 @@ module.exports = (req, res, next) => {
     const token = req.cookies.token;
 
     if (!token) {
-      return res.status(401).json({ error: "Not authenticated" });
+      return res.redirect('/auth/login')
+      // return res.status(401).json({ error: "Not authenticated haha" });
     }
 
     // verify token
@@ -16,9 +17,14 @@ module.exports = (req, res, next) => {
     // attach user info to req
     req.user = decoded;
 
+    // 🚫 Prevent browser from caching protected pages
+    res.setHeader("Cache-Control", "no-store");
+
     next(); // allow to continue to next step
   } catch (err) {
     console.error("Auth Middleware Error:", err);
-    return res.status(401).json({ error: "Invalid or expired token" });
+    
+    return res.redirect('/auth/login')
+    // return res.status(401).json({ error: "Invalid or expired token" });
   }
 };
